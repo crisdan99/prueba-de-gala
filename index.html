@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gala Anual de Premiación</title>
+<style>
+:root{--n:#05060a;--a:#0c1a3d;--o:#d9b45b;--b:#f6f3ea;--v:#6b1024}
+*{box-sizing:border-box;margin:0}
+body{background:var(--n);color:var(--b);font:15px system-ui,sans-serif;padding-bottom:20px}
+h1,h2,h3{font-family:Georgia,serif;color:var(--o)}
+button,select,input,textarea{font:inherit;padding:9px 12px;border-radius:4px;border:1px solid var(--o);background:var(--a);color:var(--b);max-width:100%}
+button{cursor:pointer}button.p{background:var(--o);color:var(--n);font-weight:700}
+button:disabled{opacity:.3;cursor:default}
+nav,.fila{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:8px}
+.oculto{display:none!important}
+#escena{position:relative;min-height:390px;padding:20px 34px;display:flex;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 0,#27448a,var(--a) 45%,var(--n))}
+#escena:before,#escena:after{content:"";position:absolute;top:0;bottom:0;width:26px;background:repeating-linear-gradient(90deg,var(--v),#2c030c 9px,var(--v) 17px)}
+#escena:before{left:0}#escena:after{right:0}
+#pantalla{width:100%;max-width:720px;border:3px solid var(--o);background:#02040bdd;padding:18px 10px;box-shadow:0 0 50px #d9b45b55;animation:entra .8s;overflow-wrap:anywhere}
+#pantalla h2{font-size:1.5rem;margin:8px}
+@keyframes entra{from{opacity:0;transform:scale(.92);filter:blur(8px)}}
+@keyframes pulso{50%{opacity:.25;transform:scale(1.15)}}
+@keyframes haz{from{transform:rotate(-25deg)}to{transform:rotate(25deg)}}
+.luz{position:absolute;top:0;width:90px;height:100%;left:20%;transform-origin:top;background:linear-gradient(#fff3,transparent);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);animation:haz 4s infinite alternate;pointer-events:none}
+.luz+.luz{left:60%;animation-delay:-4s}
+.suspenso{font-size:4rem;animation:pulso .8s infinite}
+.noms{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
+.noms>div{width:110px}
+.se-van>div{animation:fuera 2s forwards}
+@keyframes fuera{to{opacity:0;transform:translateY(30px)}}
+.esc{width:54px;height:62px;object-fit:contain}
+.noms .esc{width:90px;height:104px}
+.grande{width:170px;height:196px;animation:entra 1.6s}
+#butacas{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px;padding:14px;max-width:760px;margin:auto;transition:filter 1.5s}
+.asiento{text-align:center;background:linear-gradient(var(--v),#26040d);border-radius:28px 28px 6px 6px;padding:10px 4px;border-bottom:6px solid var(--o);font-size:.82rem}
+.asiento small{display:block;opacity:.75}
+.ausente{opacity:.25;filter:grayscale(1)}
+.atenuado{filter:brightness(.4)}
+.gana{box-shadow:0 0 25px var(--o)}
+section{max-width:760px;margin:10px auto;padding:12px;background:var(--a);border:1px solid #d9b45b44}
+section label{display:inline-block;margin:4px 8px 4px 0}
+textarea{width:100%;margin:6px 0}
+.limpio nav,.limpio #mandos{display:none}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style></head><body>
+<nav><button data-v="teatro">Modo teatro</button><button data-v="admin">Modo administrador</button><button id="full">Pantalla completa</button></nav>
+<main id="teatro">
+  <div id="escena"><i class="luz"></i><i class="luz"></i><div id="pantalla" aria-live="polite"></div></div>
+  <div id="butacas"></div>
+</main>
+<div id="mandos" class="fila"></div>
+<div id="discurso"></div>
+<main id="admin" class="oculto"></main>
+<script>
+"use strict";
+const CLAVE="gala_v1";
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]);
+function inicial(){
+  const colores=["#1f6fd1","#178a63","#6b4bc4","#b77a12","#c22f3d","#168c9c"];
+  const clubes=["Atlético Aurora|Mateo Ruiz","Deportivo Norte|Lucía Ferreyra","Unión Central|Bruno Sosa","Real del Valle|Carla Méndez","Estrella Roja|Iván Duarte","Juventud FC|Sofía Paz"]
+    .map((t,i)=>{const [nombre,pres]=t.split("|");return{id:i,nombre,pres,color:colores[i],presente:true}});
+  const cats=[["🏆","Mejor Club del Año","La temporada más completa."],["🌱","Mejor Cantera del Año","Formación de nuevos talentos."],["♟️","Mejor Estrategia","Planteo e inteligencia de juego."],["🤝","Juego Limpio","Respeto y deportividad."],["✨","Equipo Revelación","La gran sorpresa."],["🛡️","Mejor Defensa","Solidez y orden."],["⚽","Mejor Ataque","Poder ofensivo."],["⭐","Club Destacado","Huella en la temporada."],["📈","Club con Mayor Progreso","El mayor salto de nivel."],["📋","Mejor Organización de Club","Gestión ejemplar."]]
+    .map(([ico,nombre,desc],i)=>({ico,nombre,desc,noms:[i%6,(i+1)%6,(i+2)%6],ganador:null}));
+  return{temporada:"2026",clubes,cats,i:0,fase:"sala",pausa:false,discursos:{},historial:[]};
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(CLAVE))||inicial()}catch(e){S=inicial()}
+let vista="teatro",reloj=null;
+function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(S))}catch(e){}}
+function cambiar(f){f();guardar();pintar()}
+const cat=()=>S.cats[S.i];
+const club=id=>S.clubes.find(c=>c.id===id);
+const disc=()=>S.discursos[S.temporada+"-"+S.i];
+const todos=()=>S.clubes.every(c=>c.presente);
+function escudo(c,clase=""){
+  const ini=c.nombre.split(" ").map(p=>p[0]).join("").slice(0,2);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 116"><path d="M5 5H95V60Q92 95 50 112Q8 95 5 60Z" fill="${c.color}" stroke="#d9b45b" stroke-width="6"/><text x="50" y="68" font-size="34" font-family="Georgia" text-anchor="middle" fill="#fff">${esc(ini)}</text></svg>`;
+  return `<img class="esc ${clase}" alt="Escudo de ${esc(c.nombre)}" src="${c.img||"data:image/svg+xml,"+encodeURIComponent(svg)}">`;
+}
+const ACC={
+  iniciar:["Iniciar gala",()=>S.fase==="sala"&&todos(),()=>{S.i=0;S.fase="apertura"}],
+  presentar:["Presentar categoría",()=>S.fase=== "apertura",()=>S.fase="categoria"],
+  nominados:["Presentar nominados",()=>S.fase=== "categoria"&&cat().noms.length>1,()=>S.fase="nominados"],
+  revelar:["Revelar ganador",()=>S.fase=== "nominados"&&cat().noms.includes(cat().ganador),()=>S.fase="suspenso"],
+  invitar:["Invitar presidente",()=>S.fase=== "ganador"&&!disc(),()=>S.discursos[S.temporada+"-"+S.i]={pres:club(cat().ganador).pres,texto:"",estado:"invitado"}],
+  aprobar:["Aprobar discurso",()=>disc()?.estado==="enviado",()=>disc().estado="aprobado"],
+  rechazar:["Rechazar discurso",()=>disc()?.estado==="enviado",()=>disc().estado="rechazado"],
+  proyectar:["Proyectar discurso",()=>S.fase=== "ganador"&&disc()?.estado==="aprobado",()=>S.fase="discurso"],
+  cerrar:["Finalizar discurso",()=>S.fase=== "discurso",()=>S.fase="ganador"],
+  repetir:["Repetir presentación",()=>["nominados","ganador"].includes(S.fase),()=>S.fase="categoria"],
+  siguiente:["Siguiente categoría",()=>S.fase=== "ganador"&&S.i<S.cats.length-1,()=>{S.i++;S.fase="categoria"}],
+  fin:["Finalizar gala",()=>S.fase=== "ganador",()=>S.fase="final"],
+  reset:["Volver a la sala",()=>S.fase!=="sala",()=>{S.fase="sala";S.i=0}]
+};
+function premiar(){
+  reloj=null;
+  if(S.fase!=="suspenso"||S.pausa)return;
+  cambiar(()=>{
+    const c=club(cat().ganador);
+    S.historial=S.historial.filter(h=>!(h.temporada===S.temporada&&h.n===S.i));
+    S.historial.push({n:S.i,temporada:S.temporada,categoria:cat().nombre,club:c.nombre,color:c.color,pres:c.pres,fecha:new Date().toLocaleDateString("es-AR")});
+    S.fase="ganador";
+  });
+}
+function pantalla(){
+  if(S.pausa)return"<h2>Ceremonia en pausa</h2><p>Enseguida continuamos.</p>";
+  if(S.fase=== "sala")return`<h1>Teatro de Gala</h1><h2>${S.clubes.filter(c=>c.presente).length} de ${S.clubes.length} clubes presentes</h2><p>Temporada ${esc(S.temporada)}</p>`;
+  if(S.fase=== "apertura")return'<div class="suspenso">🏆</div><h1>GALA ANUAL DE PREMIACIÓN</h1><p>Presentamos a los mejores clubes destacados de la temporada.</p>';
+  if(S.fase=== "final")return`<h1>Fin de la gala</h1><p>Felicitaciones a todos los clubes.</p>${S.historial.filter(h=>h.temporada===S.temporada).map(h=>`<p>${esc(h.categoria)}: <b>${esc(h.club)}</b></p>`).join("")}`;
+  const k=cat(),titulo=`<h2>${k.ico} ${esc(k.nombre)}</h2>`;
+  if(S.fase=== "categoria")return`<div style="font-size:4rem">${k.ico}</div><h2>${esc(k.nombre)}</h2><p>${esc(k.desc)}</p>`;
+  const lista=k.noms.map(id=>`<div>${escudo(club(id))}<br>${esc(club(id).nombre)}</div>`).join("");
+  if(S.fase=== "nominados")return`<p>PRESENTAMOS A LOS NOMINADOS</p>${titulo}<div class="noms">${lista}</div>`;
+  if(S.fase=== "suspenso")return`<h2>Y EL GANADOR ES…</h2><div class="suspenso">🥁</div><div class="noms se-van">${lista}</div>`;
+  const g=club(k.ganador);
+  if(S.fase=== "ganador")return`${titulo}${escudo(g,"grande")}<h1>${esc(g.nombre)}</h1><p>Premio: Trofeo a ${esc(k.nombre)}</p>`;
+  const d=disc();
+  return`<h2>PALABRAS DEL PRESIDENTE</h2>${escudo(g,"grande")}<h3>${esc(g.nombre)}</h3><p>Presidente: ${esc(d.pres)}<br>${esc(k.nombre)}</p><p style="white-space:pre-wrap;font:1.15rem/1.6 Georgia;margin:14px">“${esc(d.texto)}”</p>`;
+}
+let firma="";
+function formulario(){
+  const d=disc(),activo=S.fase=== "ganador"&&d&&["invitado","enviado","rechazado","aprobado"].includes(d.estado);
+  const nueva=activo?[S.i,d.estado].join():"";
+  if(nueva===firma)return;
+  firma=nueva;
+  if(!activo){document.getElementById("discurso").innerHTML="";return}
+  const g=club(cat().ganador);
+  document.getElementById("discurso").innerHTML=`<section><h3>Desde la butaca de ${esc(g.nombre)}</h3><p>${esc(cat().nombre)}. Estado: <b>${d.estado}</b></p>
+  <label>Presidente <input id="dp" value="${esc(d.pres)}"></label><label>Club <input value="${esc(g.nombre)}" readonly></label>
+  <textarea id="dt" rows="5" placeholder="Escriba su discurso">${esc(d.texto)}</textarea><button class="p" id="enviar">${d.texto?"Guardar cambios":"Enviar discurso"}</button></section>`;
+  document.getElementById("enviar").onclick=()=>{
+    const t=document.getElementById("dt").value.trim();
+    if(!t){document.getElementById("dt").placeholder="Falta el texto del discurso";return}
+    firma="";cambiar(()=>Object.assign(disc(),{texto:t,pres:document.getElementById("dp").value.trim()||g.pres,estado:"enviado"}));
+  };
+}
+function admin(){
+  const op=(c,sel)=>`<option value="${c.id}" ${sel?"selected":""}>${esc(c.nombre)}</option>`;
+  const fija=i=>i===S.i&&["suspenso","ganador","discurso"].includes(S.fase)?"disabled":"";
+  document.getElementById("admin").innerHTML=`<section><h2>Asistencia y presidentes</h2>${S.clubes.map(c=>`<div><label><input type="checkbox" data-asis="${c.id}" ${c.presente?"checked":""}> ${esc(c.nombre)}</label><input data-pres="${c.id}" value="${esc(c.pres)}" aria-label="Presidente"></div>`).join("")}</section>
+  <section><h2>Nominados y ganadores</h2><p>Elegí al menos 2 nominados y un ganador por categoría.</p>${S.cats.map((k,i)=>`<details data-k="${i}"><summary>${k.ico} ${esc(k.nombre)}</summary>${S.clubes.map(c=>`<label><input type="checkbox" data-nom="${i}" ${fija(i)} value="${c.id}" ${k.noms.includes(c.id)?"checked":""}> ${esc(c.nombre)}</label>`).join("")}<div>Ganador <select data-gan="${i}" ${fija(i)}><option value="">Sin elegir</option>${k.noms.map(id=>op(club(id),k.ganador===id)).join("")}</select></div></details>`).join("")}</section>
+  <section><h2>REGISTRO OFICIAL DE PREMIOS</h2><label>Temporada actual <input id="temp" value="${esc(S.temporada)}" ${S.fase=== "sala"?"":"readonly"}></label>
+  ${[...new Set(S.historial.map(h=>h.temporada))].map(t=>`<details><summary>Temporada ${esc(t)}</summary>${S.historial.filter(h=>h.temporada===t).map(h=>`<p>${escudo({nombre:h.club,color:h.color})} <b>${esc(h.categoria)}</b>: ${esc(h.club)}, ${esc(h.pres)} (${h.fecha})</p>`).join("")}</details>`).join("")||"<p>Los premios aparecen acá al revelarlos.</p>"}</section>`;
+}
+document.getElementById("admin").onchange=e=>{
+  const t=e.target,d=t.dataset,abiertos=[...document.querySelectorAll("#admin details[open][data-k]")].map(x=>x.dataset.k);
+  cambiar(()=>{
+    if(d.asis)club(+d.asis).presente=t.checked;
+    if(d.pres)club(+d.pres).pres=t.value;
+    if(d.nom){const k=S.cats[d.nom],id=+t.value;k.noms=t.checked?[...k.noms,id]:k.noms.filter(x=>x!==id);if(!k.noms.includes(k.ganador))k.ganador=null}
+    if(d.gan)S.cats[d.gan].ganador=t.value===""?null:+t.value;
+    const n=d.nom??d.gan;if(n!==undefined)delete S.discursos[S.temporada+"-"+n];
+    if(t.id=== "temp"&&S.fase=== "sala"){S.temporada=t.value.trim()||S.temporada;S.cats.forEach(k=>k.ganador=null)}
+  });
+  abiertos.forEach(n=>{const x=document.querySelector(`#admin details[data-k="${n}"]`);if(x)x.open=true});
+};
+function pintar(){
+  document.getElementById("teatro").classList.toggle("oculto",vista!=="teatro");
+  document.getElementById("admin").classList.toggle("oculto",vista!=="admin");
+  const html=pantalla();
+  if(document.getElementById("pantalla").dataset.h!==html){document.getElementById("pantalla").dataset.h=html;document.getElementById("pantalla").innerHTML=html;document.getElementById("pantalla").style.animation="none";void document.getElementById("pantalla").offsetWidth;document.getElementById("pantalla").style.animation=""}
+  const revelado=["ganador","discurso"].includes(S.fase)&&!S.pausa;
+  document.getElementById("butacas").className=["sala","final"].includes(S.fase)?"":"atenuado";
+  document.getElementById("butacas").innerHTML=S.clubes.map(c=>`<div class="asiento ${c.presente?"":"ausente"} ${revelado&&c.id===cat().ganador?"gana":""}">${escudo(c)}<div>${esc(c.nombre)}</div><small>Pres. ${esc(c.pres)}</small></div>`).join("");
+  document.getElementById("mandos").innerHTML=Object.entries(ACC).map(([id,[texto,puede]])=>`<button data-a="${id}" ${!S.pausa&&puede()?"":"disabled"}>${texto}</button>`).join("")
+    +`<button data-a="pausa" class="p">${S.pausa?"Continuar ceremonia":"Pausar ceremonia"}</button><button data-a="ocultar">Ocultar mandos</button>`
+    +(S.fase=== "nominados"&&!cat().noms.includes(cat().ganador)?"<p>Para revelar, elegí el ganador en Modo administrador.</p>":"")
+    +(S.fase=== "sala"&&!todos()?"<p>Faltan clubes: marcalos en Modo administrador.</p>":"");
+  formulario();
+  if(vista=== "admin")admin();
+  if(S.fase=== "suspenso"&&!S.pausa&&!reloj)reloj=setTimeout(premiar,3000);
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");
+  if(!b){if(e.target.closest("#escena"))document.body.classList.remove("limpio");return}
+  if(b.dataset.v){vista=b.dataset.v;pintar()}
+  const a=b.dataset.a;
+  if(a=== "ocultar")document.body.classList.add("limpio");
+  else if(a=== "pausa"){clearTimeout(reloj);reloj=null;cambiar(()=>S.pausa=!S.pausa)}
+  else if(a&&ACC[a][1]())cambiar(ACC[a][2]);
+  if(b.id=== "full"){
+    if(document.fullscreenElement)document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+  }
+});
+addEventListener("storage",e=>{if(e.key===CLAVE&&e.newValue){S=JSON.parse(e.newValue);pintar()}});
+pintar();
+</script></body></html>
